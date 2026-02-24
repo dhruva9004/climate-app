@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>ClimateScope — Global Climate Intelligence</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Space+Mono:wght@400;700&family=Exo+2:wght@300;400;600;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --p:#00f5d4;--s:#f72585;--a:#7209b7;
+  --dark:#03071e;--darker:#010409;
+  --cb:rgba(255,255,255,0.03);--cd:rgba(0,245,212,0.15);
+  --txt:#e0e0e0;
+  --glow:0 0 30px rgba(0,245,212,0.3);
+  --glowr:0 0 30px rgba(247,37,133,0.4);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--darker);color:var(--txt);font-family:'Exo 2',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(114,9,183,.15) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(0,245,212,.08) 0%,transparent 50%),radial-gradient(ellipse at 50% 50%,rgba(247,37,133,.05) 0%,transparent 70%);pointer-events:none;z-index:0;animation:bgP 8s ease-in-out infinite alternate}
+@keyframes bgP{0%{opacity:.7}100%{opacity:1}}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,245,212,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,212,.025) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;z-index:0}
+.wr{position:relative;z-index:1}
+
+/* NAVBAR */
+.nv{background:rgba(3,7,30,.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--cd);padding:14px 0;position:sticky;top:0;z-index:100}
+.brand{font-family:'Rajdhani',sans-serif;font-size:1.8rem;font-weight:700;color:var(--p)!important;text-decoration:none;text-shadow:var(--glow);letter-spacing:2px}
+.brand span{color:var(--s)}
+.live-dot{display:inline-block;width:8px;height:8px;background:var(--p);border-radius:50%;margin-right:8px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,245,212,.7)}50%{box-shadow:0 0 0 8px rgba(0,245,212,0)}}
+
+/* HERO */
+.hero{padding:60px 0 30px;text-align:center}
+.hero-title{font-family:'Rajdhani',sans-serif;font-size:clamp(2.2rem,5.5vw,4.5rem);font-weight:700;line-height:1.1;background:linear-gradient(135deg,var(--p),var(--s),var(--a));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.8rem;animation:fdD .8s ease}
+.hero-sub{font-family:'Space Mono',monospace;font-size:.8rem;color:rgba(224,224,224,.45);letter-spacing:3px;text-transform:uppercase;animation:fdU .8s ease .2s both}
+@keyframes fdD{from{opacity:0;transform:translateY(-25px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fdU{from{opacity:0;transform:translateY(25px)}to{opacity:1;transform:translateY(0)}}
+
+/* TAB BUTTONS */
+.tab-sec{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:16px 0 36px}
+.tb{padding:11px 26px;border:1px solid var(--cd);background:var(--cb);color:var(--txt);border-radius:50px;cursor:pointer;font-family:'Exo 2',sans-serif;font-weight:600;font-size:.88rem;letter-spacing:.8px;transition:all .3s;backdrop-filter:blur(10px)}
+.tb:hover,.tb.active{background:linear-gradient(135deg,var(--p),var(--a));border-color:transparent;color:#fff;box-shadow:var(--glow);transform:translateY(-2px)}
+.tb i{margin-right:7px}
+
+/* GLASS CARD */
+.gc{background:var(--cb);border:1px solid var(--cd);border-radius:18px;backdrop-filter:blur(20px);padding:28px;transition:all .3s;position:relative;overflow:hidden}
+.gc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--p),transparent);opacity:0;transition:opacity .3s}
+.gc:hover::before{opacity:1}
+.gc:hover{border-color:rgba(0,245,212,.35);box-shadow:var(--glow);transform:translateY(-2px)}
+
+/* INPUTS */
+.fi{background:rgba(255,255,255,.05);border:1px solid var(--cd);color:var(--txt);border-radius:11px;padding:11px 16px;font-family:'Exo 2',sans-serif;font-size:.93rem;transition:all .3s;width:100%}
+.fi:focus{outline:none;border-color:var(--p);background:rgba(0,245,212,.05);box-shadow:0 0 0 3px rgba(0,245,212,.1);color:var(--txt)}
+.fi::placeholder{color:rgba(224,224,224,.3)}
+.fi option{background:#0a0a1a;color:var(--txt)}
+.lbl{font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--p);margin-bottom:7px;display:block}
+
+/* BUTTONS */
+.btn-p{background:linear-gradient(135deg,var(--p),var(--a));border:none;color:#fff;padding:12px 32px;border-radius:50px;font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;width:100%}
+.btn-p::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--s),var(--a));opacity:0;transition:opacity .3s}
+.btn-p:hover::before{opacity:1}
+.btn-p:hover{transform:translateY(-2px);box-shadow:var(--glow)}
+.btn-p span{position:relative;z-index:1}
+.btn-pred{background:linear-gradient(135deg,#f77f00,var(--s));border:none;color:#fff;padding:12px 32px;border-radius:50px;font-family:'Rajdhani',sans-serif;font-size:1.05rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .3s;width:100%}
+.btn-pred:hover{transform:translateY(-2px);box-shadow:0 0 25px rgba(247,127,0,.5)}
+
+/* STAT CARDS */
+.sc{background:var(--cb);border:1px solid var(--cd);border-radius:15px;padding:22px;text-align:center;position:relative;overflow:hidden;transition:all .3s}
+.sc::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:55%;height:2px;border-radius:2px}
+.sc.t::after{background:linear-gradient(90deg,var(--s),transparent)}
+.sc.c::after{background:linear-gradient(90deg,#f77f00,transparent)}
+.sc.r::after{background:linear-gradient(90deg,#4361ee,transparent)}
+.sc.a::after{background:linear-gradient(90deg,var(--p),transparent)}
+.sc.pred::after{background:linear-gradient(90deg,#f77f00,var(--s),transparent)}
+.sc:hover{transform:translateY(-4px) scale(1.02);box-shadow:var(--glow)}
+.si{font-size:2rem;margin-bottom:10px}
+.si.t{color:var(--s)}.si.c{color:#f77f00}.si.r{color:#4361ee}.si.a{color:var(--p)}.si.pred{color:#f77f00}
+.sv{font-family:'Rajdhani',sans-serif;font-size:2.3rem;font-weight:700;color:#fff;line-height:1;margin-bottom:4px}
+.su{font-size:.9rem;color:rgba(255,255,255,.45)}
+.sl{font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:1.5px;text-transform:uppercase;color:rgba(224,224,224,.38);margin-bottom:7px}
+.si-d{font-size:.72rem;color:rgba(224,224,224,.3);margin-top:7px}
+
+/* PROGRESS */
+.prg{height:7px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;margin-top:9px}
+.prg-b{height:100%;border-radius:10px;transition:width 1.1s ease;position:relative;overflow:hidden}
+.prg-b::after{content:'';position:absolute;top:0;right:0;width:20px;height:100%;background:rgba(255,255,255,.35);animation:sh 2s infinite}
+@keyframes sh{0%{transform:translateX(0);opacity:.8}100%{transform:translateX(-40px);opacity:0}}
+
+/* SECTION TITLE */
+.stl{font-family:'Rajdhani',sans-serif;font-size:1.3rem;font-weight:700;color:var(--p);letter-spacing:1.8px;text-transform:uppercase;margin-bottom:4px}
+.sdv{height:2px;background:linear-gradient(90deg,var(--p),transparent);border-radius:2px;margin-bottom:22px;width:55px}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:separate;border-spacing:0 7px;font-family:'Exo 2',sans-serif}
+.tbl thead th{font-family:'Space Mono',monospace;font-size:.62rem;letter-spacing:1.8px;text-transform:uppercase;color:var(--p);padding:11px 18px;border-bottom:1px solid var(--cd);background:transparent;font-weight:700}
+.tbl tbody tr{background:rgba(255,255,255,.02);transition:all .2s}
+.tbl tbody tr:hover{background:rgba(0,245,212,.05);transform:scale(1.005)}
+.tbl tbody td{padding:13px 18px;border:none;color:var(--txt);font-size:.88rem;vertical-align:middle}
+.tbl tbody tr td:first-child{border-radius:10px 0 0 10px}
+.tbl tbody tr td:last-child{border-radius:0 10px 10px 0}
+
+/* BADGES */
+.bg-good{background:rgba(0,245,212,.12);color:var(--p);border:1px solid var(--p);padding:3px 11px;border-radius:20px;font-size:.72rem}
+.bg-mod{background:rgba(247,127,0,.12);color:#f77f00;border:1px solid #f77f00;padding:3px 11px;border-radius:20px;font-size:.72rem}
+.bg-bad{background:rgba(247,37,133,.12);color:var(--s);border:1px solid var(--s);padding:3px 11px;border-radius:20px;font-size:.72rem}
+.bg-pred{background:rgba(247,127,0,.15);color:#f77f00;border:1px solid #f77f00;padding:3px 11px;border-radius:20px;font-size:.72rem}
+
+/* CHART */
+.cw{background:rgba(0,0,0,.3);border-radius:14px;padding:18px;position:relative}
+
+/* TAB SECTIONS */
+.tcs{display:none}
+.tcs.active{display:block;animation:fdU .4s ease}
+
+/* COMPARE COLS */
+.cca{background:rgba(0,245,212,.04);border:1px solid rgba(0,245,212,.2);border-radius:14px;padding:18px}
+.ccb{background:rgba(247,37,133,.04);border:1px solid rgba(247,37,133,.2);border-radius:14px;padding:18px}
+.cna{color:var(--p);font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700}
+.cnb{color:var(--s);font-family:'Rajdhani',sans-serif;font-size:1.1rem;font-weight:700}
+
+/* WINNER */
+.wb{display:inline-block;background:linear-gradient(135deg,#f5a623,#f77f00);color:#000;font-weight:700;font-size:.68rem;padding:3px 9px;border-radius:20px;margin-left:6px;letter-spacing:.8px;font-family:'Space Mono',monospace}
+
+/* PREDICTION GLOW CARD */
+.pred-card{background:linear-gradient(135deg,rgba(247,127,0,.08),rgba(247,37,133,.08));border:1px solid rgba(247,127,0,.35);border-radius:18px;padding:28px;position:relative;overflow:hidden}
+.pred-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#f77f00,var(--s),transparent)}
+.pred-badge{background:linear-gradient(135deg,#f77f00,var(--s));color:#fff;font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:2px;padding:4px 14px;border-radius:20px;display:inline-block;margin-bottom:15px}
+.trend-up{color:#f72585;font-size:.8rem}
+.trend-dn{color:#00f5d4;font-size:.8rem}
+
+/* LOADING */
+.lo{position:fixed;inset:0;background:rgba(3,7,30,.92);display:flex;align-items:center;justify-content:center;z-index:9999;display:none}
+.ls{width:55px;height:55px;border:3px solid rgba(0,245,212,.2);border-top-color:var(--p);border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ALERT */
+.al{background:rgba(247,37,133,.1);border:1px solid rgba(247,37,133,.3);color:#ff6b9d;border-radius:11px;padding:13px 18px;font-size:.88rem}
+
+footer{text-align:center;padding:36px;font-family:'Space Mono',monospace;font-size:.65rem;color:rgba(224,224,224,.18);letter-spacing:2px;border-top:1px solid var(--cd);margin-top:55px}
+</style>
+</head>
+<body>
+<div class="lo" id="lo"><div class="text-center"><div class="ls mx-auto mb-3"></div><div style="font-family:'Space Mono',monospace;color:var(--p);font-size:.68rem;letter-spacing:3px" id="lo-txt">FETCHING DATA...</div></div></div>
+
+<div class="wr">
+
+<!-- NAVBAR -->
+<nav class="nv">
+  <div class="container d-flex align-items-center justify-content-between">
+    <a class="brand" href="#"><i class="fa fa-globe me-2"></i>Climate<span>Scope</span></a>
+    <div style="font-family:'Space Mono',monospace;font-size:.62rem;color:rgba(224,224,224,.28);letter-spacing:2px">
+      <span class="live-dot"></span>OPEN-METEO API · NO LOGIN NEEDED
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero container">
+  <div class="hero-title">Global Climate Intelligence</div>
+  <div class="hero-sub">Yearly Averages · Historical Data · AI Climate Prediction</div>
+</div>
+
+<!-- TABS -->
+<div class="container">
+  <div class="tab-sec">
+    <button class="tb active" onclick="showTab('yearly')" id="tab-yearly"><i class="fa fa-chart-area"></i>Yearly Data</button>
+    <button class="tb" onclick="showTab('predict')" id="tab-predict"><i class="fa fa-wand-magic-sparkles"></i>Predict Future</button>
+    <button class="tb" onclick="showTab('compare')" id="tab-compare"><i class="fa fa-code-compare"></i>Compare</button>
+  </div>
+
+  <!-- ERROR -->
+  <div id="err" class="al mb-4" style="display:none"><i class="fa fa-triangle-exclamation me-2"></i><span id="errMsg"></span></div>
+
+  <!-- ================== TAB 1: YEARLY ================== -->
+  <div class="tcs active" id="section-yearly">
+    <div class="gc mb-4">
+      <div class="stl"><i class="fa fa-calendar-check me-2"></i>Yearly Climate Average</div>
+      <div class="sdv"></div>
+      <div class="row align-items-end g-3">
+        <div class="col-md-3">
+          <label class="lbl"><i class="fa fa-city me-1"></i>City / State</label>
+          <input type="text" id="yr-city" class="fi" placeholder="e.g. Lucknow, Mumbai..." value="Lucknow"/>
+        </div>
+        <div class="col-md-3">
+          <label class="lbl"><i class="fa fa-flag me-1"></i>Country</label>
+          <input type="text" id="yr-country" class="fi" placeholder="e.g. India, USA..." value="India"/>
+        </div>
+        <div class="col-md-2">
+          <label class="lbl"><i class="fa fa-calendar me-1"></i>Year (1940–2024)</label>
+          <input type="number" id="yr-year" class="fi" min="1940" max="2024" value="2004" placeholder="2004"/>
+        </div>
+        <div class="col-md-4">
+          <button class="btn-p" onclick="loadYearly()"><span><i class="fa fa-magnifying-glass me-2"></i>GET YEARLY DATA</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="yr-results" style="display:none">
+      <!-- Location header -->
+      <div class="gc mb-4" style="padding:18px 28px">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div>
+            <div style="font-family:'Rajdhani',sans-serif;font-size:1.8rem;font-weight:700;color:#fff" id="yr-loc-name">—</div>
+            <div style="font-family:'Space Mono',monospace;font-size:.65rem;color:rgba(224,224,224,.4);letter-spacing:2px" id="yr-loc-period">—</div>
+          </div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:3.5rem;font-weight:700;color:var(--p);opacity:.25" id="yr-big-year">—</div>
+        </div>
+      </div>
+
+      <!-- STAT CARDS -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="sc t"><div class="si t"><i class="fa fa-temperature-half"></i></div>
+            <div class="sl">Annual Avg Temp</div>
+            <div class="sv" id="yr-temp">--<span class="su">°C</span></div>
+            <div class="si-d">Ideal: 15–25°C</div>
+            <div class="prg"><div class="prg-b" id="yr-pb-t" style="background:linear-gradient(90deg,#f72585,#b5179e);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc c"><div class="si c"><i class="fa fa-cloud-meatball"></i></div>
+            <div class="sl">CO₂ Level</div>
+            <div class="sv" id="yr-co2">--<span class="su">ppm</span></div>
+            <div class="si-d">Safe: &lt;350 ppm</div>
+            <div class="prg"><div class="prg-b" id="yr-pb-c" style="background:linear-gradient(90deg,#f77f00,#e63946);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc r"><div class="si r"><i class="fa fa-cloud-rain"></i></div>
+            <div class="sl">Annual Rainfall</div>
+            <div class="sv" id="yr-rain">--<span class="su">mm</span></div>
+            <div class="si-d">Normal: 600–1200mm</div>
+            <div class="prg"><div class="prg-b" id="yr-pb-r" style="background:linear-gradient(90deg,#4361ee,#4cc9f0);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc a"><div class="si a"><i class="fa fa-smog"></i></div>
+            <div class="sl">CO₂ Status</div>
+            <div class="sv" id="yr-aqi" style="font-size:1.4rem">--</div>
+            <div class="si-d">Level: <span id="yr-pm">--</span> ppm</div>
+            <div class="prg"><div class="prg-b" id="yr-pb-a" style="background:linear-gradient(90deg,#00f5d4,#7209b7);width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-8">
+          <div class="gc">
+            <div class="stl" style="font-size:1rem"><i class="fa fa-chart-line me-2"></i>Monthly Temperature (°C)</div>
+            <div class="sdv"></div>
+            <div class="cw" style="height:260px"><canvas id="yrChartTemp"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="gc">
+            <div class="stl" style="font-size:1rem;color:#4361ee"><i class="fa fa-chart-bar me-2"></i>Monthly Rainfall</div>
+            <div class="sdv" style="background:linear-gradient(90deg,#4361ee,transparent)"></div>
+            <div class="cw" style="height:260px"><canvas id="yrChartRain"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PERCENTAGE INDICATORS -->
+      <div class="gc mb-4">
+        <div class="stl"><i class="fa fa-gauge-high me-2"></i>Climate Health Indicators</div>
+        <div class="sdv"></div>
+        <div class="row g-4">
+          <div class="col-md-4">
+            <div style="font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:2px;color:rgba(224,224,224,.35);margin-bottom:7px">TEMPERATURE vs IDEAL (20°C)</div>
+            <div class="d-flex justify-content-between mb-1"><span style="font-size:.85rem" id="pct-t-lbl">—</span><span style="color:var(--s);font-weight:700" id="pct-t-val">0%</span></div>
+            <div class="prg" style="height:11px"><div id="pct-t-bar" class="prg-b" style="background:linear-gradient(90deg,#f72585,#b5179e);width:0%;transition:width 1.4s ease"></div></div>
+          </div>
+          <div class="col-md-4">
+            <div style="font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:2px;color:rgba(224,224,224,.35);margin-bottom:7px">CO₂ DANGER (safe=350ppm)</div>
+            <div class="d-flex justify-content-between mb-1"><span style="font-size:.85rem" id="pct-c-lbl">—</span><span style="color:#f77f00;font-weight:700" id="pct-c-val">0%</span></div>
+            <div class="prg" style="height:11px"><div id="pct-c-bar" class="prg-b" style="background:linear-gradient(90deg,#f77f00,#e63946);width:0%;transition:width 1.4s ease"></div></div>
+          </div>
+          <div class="col-md-4">
+            <div style="font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:2px;color:rgba(224,224,224,.35);margin-bottom:7px">RAINFALL vs IDEAL (900mm)</div>
+            <div class="d-flex justify-content-between mb-1"><span style="font-size:.85rem" id="pct-r-lbl">—</span><span style="color:#4361ee;font-weight:700" id="pct-r-val">0%</span></div>
+            <div class="prg" style="height:11px"><div id="pct-r-bar" class="prg-b" style="background:linear-gradient(90deg,#4361ee,#4cc9f0);width:0%;transition:width 1.4s ease"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="gc">
+        <div class="stl"><i class="fa fa-table me-2"></i>Climate Data Table — Annual Summary</div>
+        <div class="sdv"></div>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Parameter</th><th>Annual Value</th><th>Ideal Range</th><th>Status</th><th>Deviation / Notes</th></tr></thead>
+            <tbody id="yr-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================== TAB 2: PREDICT ================== -->
+  <div class="tcs" id="section-predict">
+    <div class="gc mb-4">
+      <div class="stl" style="color:#f77f00"><i class="fa fa-wand-magic-sparkles me-2"></i>Future Climate Prediction</div>
+      <div class="sdv" style="background:linear-gradient(90deg,#f77f00,transparent)"></div>
+      <p style="font-size:.85rem;color:rgba(224,224,224,.5);margin-bottom:20px;font-family:'Space Mono',monospace;font-size:.7rem;line-height:1.7">
+        Uses <strong style="color:#f77f00">Linear Regression</strong> on last 10 years of real climate data + Mauna Loa CO₂ record to predict future climate parameters. Not 100% accurate — indicative trend only.
+      </p>
+      <div class="row align-items-end g-3">
+        <div class="col-md-3">
+          <label class="lbl"><i class="fa fa-city me-1"></i>City / State</label>
+          <input type="text" id="pr-city" class="fi" placeholder="e.g. Lucknow, Delhi..." value="Lucknow"/>
+        </div>
+        <div class="col-md-3">
+          <label class="lbl"><i class="fa fa-flag me-1"></i>Country</label>
+          <input type="text" id="pr-country" class="fi" placeholder="e.g. India, USA..." value="India"/>
+        </div>
+        <div class="col-md-2">
+          <label class="lbl"><i class="fa fa-forward me-1"></i>Predict Year</label>
+          <input type="number" id="pr-year" class="fi" min="2026" max="2055" value="2027" placeholder="2027"/>
+        </div>
+        <div class="col-md-4">
+          <button class="btn-pred" onclick="loadPredict()"><i class="fa fa-wand-magic-sparkles me-2"></i>PREDICT CLIMATE</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="pr-results" style="display:none">
+      <!-- Predict header -->
+      <div class="pred-card mb-4">
+        <div class="pred-badge"><i class="fa fa-robot me-1"></i>AI CLIMATE FORECAST</div>
+        <div style="font-family:'Rajdhani',sans-serif;font-size:2rem;font-weight:700;color:#fff" id="pr-loc-name">—</div>
+        <div style="font-family:'Space Mono',monospace;font-size:.65rem;color:rgba(224,224,224,.4);letter-spacing:2px" id="pr-loc-sub">—</div>
+      </div>
+
+      <!-- PRED STAT CARDS -->
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3">
+          <div class="sc pred"><div class="si pred"><i class="fa fa-temperature-quarter"></i></div>
+            <div class="sl">Predicted Avg Temp</div>
+            <div class="sv" id="pr-temp">--<span class="su">°C</span></div>
+            <div class="si-d" id="pr-temp-trend">trend: —</div>
+            <div class="prg"><div class="prg-b" id="pr-pb-t" style="background:linear-gradient(90deg,#f77f00,#f72585);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc pred"><div class="si pred"><i class="fa fa-smog"></i></div>
+            <div class="sl">Predicted CO₂</div>
+            <div class="sv" id="pr-co2">--<span class="su">ppm</span></div>
+            <div class="si-d" id="pr-co2-trend">trend: —</div>
+            <div class="prg"><div class="prg-b" id="pr-pb-c" style="background:linear-gradient(90deg,#e63946,#f77f00);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc pred"><div class="si pred"><i class="fa fa-cloud-showers-heavy"></i></div>
+            <div class="sl">Predicted Rainfall</div>
+            <div class="sv" id="pr-rain">--<span class="su">mm</span></div>
+            <div class="si-d" id="pr-rain-trend">trend: —</div>
+            <div class="prg"><div class="prg-b" id="pr-pb-r" style="background:linear-gradient(90deg,#4cc9f0,#4361ee);width:0%"></div></div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="sc pred"><div class="si pred"><i class="fa fa-lungs"></i></div>
+            <div class="sl">Predicted PM2.5</div>
+            <div class="sv" id="pr-pm">--<span class="su">μg/m³</span></div>
+            <div class="si-d">Rising global trend</div>
+            <div class="prg"><div class="prg-b" id="pr-pb-a" style="background:linear-gradient(90deg,#7209b7,#f77f00);width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICTION CHARTS -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="gc">
+            <div class="stl" style="font-size:1rem;color:#f77f00"><i class="fa fa-chart-line me-2"></i>Temperature Trend + Prediction</div>
+            <div class="sdv" style="background:linear-gradient(90deg,#f77f00,transparent)"></div>
+            <div class="cw" style="height:270px"><canvas id="prChartTemp"></canvas></div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="gc">
+            <div class="stl" style="font-size:1rem;color:var(--s)"><i class="fa fa-cloud me-2"></i>CO₂ Trend + Prediction</div>
+            <div class="sdv" style="background:linear-gradient(90deg,var(--s),transparent)"></div>
+            <div class="cw" style="height:270px"><canvas id="prChartCo2"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICT TABLE -->
+      <div class="gc">
+        <div class="stl" style="color:#f77f00"><i class="fa fa-table me-2"></i>Prediction Summary Table</div>
+        <div class="sdv" style="background:linear-gradient(90deg,#f77f00,transparent)"></div>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Parameter</th><th>2024 (Current)</th><th id="pr-th-year">Predicted</th><th>Change</th><th>Risk Level</th></tr></thead>
+            <tbody id="pr-tbody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:18px;font-family:'Space Mono',monospace;font-size:.65rem;color:rgba(224,224,224,.25);line-height:1.8">
+          ⚠ Predictions are based on historical linear regression trends. Actual values may differ due to policy changes, natural variability, and non-linear climate tipping points.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================== TAB 3: COMPARE ================== -->
+  <div class="tcs" id="section-compare">
+    <div class="gc mb-4">
+      <div class="stl"><i class="fa fa-code-compare me-2"></i>Compare Climate Data</div>
+      <div class="sdv"></div>
+      <div class="d-flex gap-3 mb-3 flex-wrap">
+        <label style="cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.9rem">
+          <input type="radio" name="cmpMode" value="loc" checked onchange="toggleCmpMode()" style="accent-color:var(--p)"> Two Locations (same year)
+        </label>
+        <label style="cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.9rem">
+          <input type="radio" name="cmpMode" value="time" onchange="toggleCmpMode()" style="accent-color:var(--p)"> Two Years (same location)
+        </label>
+      </div>
+
+      <!-- LOCATION MODE -->
+      <div id="cmp-loc-mode">
+        <div class="row align-items-end g-3">
+          <div class="col-md-2"><label class="lbl" style="color:var(--p)">City A</label><input type="text" id="cl-city1" class="fi" value="Lucknow" style="border-color:rgba(0,245,212,.4)"/></div>
+          <div class="col-md-2"><label class="lbl" style="color:var(--p)">Country A</label><input type="text" id="cl-co1" class="fi" value="India" style="border-color:rgba(0,245,212,.4)"/></div>
+          <div class="col-md-2"><label class="lbl" style="color:var(--s)">City B</label><input type="text" id="cl-city2" class="fi" value="Mumbai" style="border-color:rgba(247,37,133,.4)"/></div>
+          <div class="col-md-2"><label class="lbl" style="color:var(--s)">Country B</label><input type="text" id="cl-co2" class="fi" value="India" style="border-color:rgba(247,37,133,.4)"/></div>
+          <div class="col-md-1"><label class="lbl">Year</label><input type="number" id="cl-yr" class="fi" value="2020" min="1940" max="2024"/></div>
+          <div class="col-md-3"><button class="btn-p" onclick="loadCompare()"><span><i class="fa fa-code-compare me-1"></i>COMPARE NOW</span></button></div>
+        </div>
+      </div>
+
+      <!-- TIME MODE -->
+      <div id="cmp-time-mode" style="display:none">
+        <div class="row align-items-end g-3">
+          <div class="col-md-2"><label class="lbl">City</label><input type="text" id="ct-city" class="fi" value="Lucknow"/></div>
+          <div class="col-md-2"><label class="lbl">Country</label><input type="text" id="ct-co" class="fi" value="India"/></div>
+          <div class="col-md-2"><label class="lbl" style="color:var(--p)">Year A</label><input type="number" id="ct-yr1" class="fi" value="2023" min="1940" max="2024" style="border-color:rgba(0,245,212,.4)"/></div>
+          <div class="col-md-2"><label class="lbl" style="color:var(--s)">Year B</label><input type="number" id="ct-yr2" class="fi" value="2010" min="1940" max="2024" style="border-color:rgba(247,37,133,.4)"/></div>
+          <div class="col-md-4"><button class="btn-p" onclick="loadCompare()"><span><i class="fa fa-code-compare me-1"></i>COMPARE</span></button></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cmp-results" style="display:none">
+      <!-- SIDE CARDS -->
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <div class="cca">
+            <div class="cna mb-3"><i class="fa fa-circle me-2" style="font-size:.55rem"></i><span id="cmp-n1">A</span></div>
+            <div class="row g-2">
+              <div class="col-6"><div class="sc t" style="padding:14px"><div class="sl">Avg Temp</div><div class="sv" style="font-size:1.7rem" id="c1-t">--°</div></div></div>
+              <div class="col-6"><div class="sc c" style="padding:14px"><div class="sl">CO₂</div><div class="sv" style="font-size:1.7rem" id="c1-c">--</div></div></div>
+              <div class="col-6"><div class="sc r" style="padding:14px"><div class="sl">Rainfall</div><div class="sv" style="font-size:1.7rem" id="c1-r">--</div></div></div>
+              <div class="col-6"><div class="sc a" style="padding:14px"><div class="sl">CO₂ Level</div><div class="sv" style="font-size:1.3rem" id="c1-a">--</div></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="ccb">
+            <div class="cnb mb-3"><i class="fa fa-circle me-2" style="font-size:.55rem"></i><span id="cmp-n2">B</span></div>
+            <div class="row g-2">
+              <div class="col-6"><div class="sc t" style="padding:14px"><div class="sl">Avg Temp</div><div class="sv" style="font-size:1.7rem" id="c2-t">--°</div></div></div>
+              <div class="col-6"><div class="sc c" style="padding:14px"><div class="sl">CO₂</div><div class="sv" style="font-size:1.7rem" id="c2-c">--</div></div></div>
+              <div class="col-6"><div class="sc r" style="padding:14px"><div class="sl">Rainfall</div><div class="sv" style="font-size:1.7rem" id="c2-r">--</div></div></div>
+              <div class="col-6"><div class="sc a" style="padding:14px"><div class="sl">CO₂ Level</div><div class="sv" style="font-size:1.3rem" id="c2-a">--</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPARE CHART -->
+      <div class="gc mb-4">
+        <div class="stl"><i class="fa fa-chart-bar me-2"></i>Side-by-Side Comparison Chart</div>
+        <div class="sdv"></div>
+        <div class="cw" style="height:300px"><canvas id="cmpChart"></canvas></div>
+      </div>
+
+      <!-- MONTHLY CHART COMPARE -->
+      <div class="gc mb-4">
+        <div class="stl"><i class="fa fa-chart-line me-2"></i>Monthly Temperature Comparison</div>
+        <div class="sdv"></div>
+        <div class="cw" style="height:270px"><canvas id="cmpMonthChart"></canvas></div>
+      </div>
+
+      <!-- COMPARE TABLE -->
+      <div class="gc">
+        <div class="stl"><i class="fa fa-trophy me-2"></i>Detailed Comparison Table</div>
+        <div class="sdv"></div>
+        <div style="overflow-x:auto">
+          <table class="tbl">
+            <thead><tr><th>Parameter</th><th id="cmp-th1">A</th><th id="cmp-th2">B</th><th>Winner 🏆</th><th>Difference</th></tr></thead>
+            <tbody id="cmp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- container -->
+
+<footer>
+  <div>CLIMATESCOPE v2 · OPEN-METEO API · MAUNA LOA CO₂ RECORD · LINEAR REGRESSION PREDICTION</div>
+  <div style="margin-top:7px;color:rgba(224,224,224,.08)">Flask + Bootstrap 5 + Chart.js · College Project 2025</div>
+</footer>
+</div><!-- .wr -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script>
+// ---- Chart instances ----
+let yrCT=null,yrCR=null,prCT=null,prCC=null,cmpC=null,cmpMC=null;
+
+Chart.defaults.color='rgba(224,224,224,0.45)';
+Chart.defaults.font.family="'Space Mono',monospace";
+Chart.defaults.font.size=10;
+
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function showTab(name){
+  document.querySelectorAll('.tcs').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function toggleCmpMode(){
+  const m=document.querySelector('input[name="cmpMode"]:checked').value;
+  document.getElementById('cmp-loc-mode').style.display=m==='loc'?'block':'none';
+  document.getElementById('cmp-time-mode').style.display=m==='time'?'block':'none';
+}
+
+function loading(v,msg='FETCHING DATA...'){
+  document.getElementById('lo').style.display=v?'flex':'none';
+  document.getElementById('lo-txt').textContent=msg;
+}
+function showErr(msg){
+  const b=document.getElementById('err');
+  document.getElementById('errMsg').textContent=msg;
+  b.style.display='block';
+  setTimeout(()=>b.style.display='none',6000);
+}
+function badge(status){
+  if(!status||status==='N/A') return '<span class="bg-mod">N/A</span>';
+  const s=status.toLowerCase();
+  if(s==='good'||s.includes('normal')||s.includes('ok')) return '<span class="bg-good">✓ '+status+'</span>';
+  if(s.includes('moderate')||s.includes('slightly')) return '<span class="bg-mod">◐ '+status+'</span>';
+  return '<span class="bg-bad">⚠ '+status+'</span>';
+}
+function predBadge(v){ return '<span class="bg-pred">⬆ Predicted</span>'; }
+function diff(a,b,unit=''){
+  if(a==null||b==null) return '—';
+  const d=(a-b);
+  return (d>0?'+':'')+d.toFixed(1)+unit;
+}
+function winner(v1,v2,lowerBetter){
+  if(v1==null||v2==null) return '—';
+  if(lowerBetter) return v1<v2?'<span class="wb">A WINS</span>':v2<v1?'<span class="wb">B WINS</span>':'TIED';
+  return v1>v2?'<span class="wb">A WINS</span>':v2>v1?'<span class="wb">B WINS</span>':'TIED';
+}
+function chartOpts(color){
+  return {
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{backgroundColor:'rgba(3,7,30,.95)',borderColor:color,borderWidth:1,titleFont:{family:"'Space Mono',monospace",size:9}}
+    },
+    scales:{
+      x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{maxRotation:0,font:{size:9}}},
+      y:{grid:{color:'rgba(255,255,255,.04)'}}
+    }
+  };
+}
+function chartOptsLegend(color){
+  const o=chartOpts(color);
+  o.plugins.legend={display:true,labels:{color:'rgba(224,224,224,.65)',font:{family:"'Exo 2',sans-serif",size:11},boxWidth:12}};
+  return o;
+}
+function setProgress(id,val,max){
+  const el=document.getElementById(id);
+  if(el) setTimeout(()=>el.style.width=Math.min(100,Math.max(0,(val/max)*100))+'%',150);
+}
+
+// ==================== YEARLY ====================
+async function loadYearly(){
+  const city=document.getElementById('yr-city').value.trim()||'Lucknow';
+  const country=document.getElementById('yr-country').value.trim()||'India';
+  const year=document.getElementById('yr-year').value;
+  loading(true,'FETCHING '+year+' DATA...');
+  try{
+    const res=await fetch(`/api/yearly?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&year=${year}`);
+    const d=await res.json();
+    if(d.error){showErr(d.error);return;}
+    renderYearly(d);
+  }catch(e){showErr('Server error. Make sure Flask is running.');}
+  finally{loading(false);}
+}
+
+function renderYearly(d){
+  document.getElementById('yr-results').style.display='block';
+  document.getElementById('yr-loc-name').textContent=`${d.location}, ${d.country}`;
+  document.getElementById('yr-loc-period').textContent=`ANNUAL CLIMATE AVERAGE — ${d.year}`;
+  document.getElementById('yr-big-year').textContent=d.year;
+
+  const t=d.yearly_avg_temp, c=d.co2, r=d.yearly_rain;
+  document.getElementById('yr-temp').innerHTML=(t??'N/A')+'<span class="su">°C</span>';
+  document.getElementById('yr-co2').innerHTML=(c??'N/A')+'<span class="su">ppm</span>';
+  document.getElementById('yr-rain').innerHTML=(r??'N/A')+'<span class="su">mm</span>';
+  const co2st=c==null?'N/A':c<350?'Safe':c<390?'Moderate':c<420?'Elevated':'High';
+  document.getElementById('yr-aqi').textContent=co2st;
+  document.getElementById('yr-pm').textContent=c??'N/A';
+
+  // Progress bars
+  if(t!=null) setProgress('yr-pb-t',Math.abs(t-20),40);
+  if(c!=null) setProgress('yr-pb-c',c,500);
+  if(r!=null) setProgress('yr-pb-r',r,3000);
+  if(c!=null) setProgress('yr-pb-a',c-280,200);
+
+  // Percentage indicators
+  const tp=t!=null?Math.min(100,Math.round((Math.abs(t-20)/40)*100)):0;
+  const cp=c!=null?Math.min(100,Math.round((c/500)*100)):0;
+  const rp=r!=null?Math.min(100,Math.round((r/900)*100)):0;
+  document.getElementById('pct-t-lbl').textContent=`${t}°C (Ideal ~20°C)`;
+  document.getElementById('pct-c-lbl').textContent=`${c} ppm (Safe <350)`;
+  document.getElementById('pct-r-lbl').textContent=`${r} mm (Ideal ~900mm/yr)`;
+  document.getElementById('pct-t-val').textContent=tp+'%';
+  document.getElementById('pct-c-val').textContent=cp+'%';
+  document.getElementById('pct-r-val').textContent=rp+'%';
+  setTimeout(()=>{
+    document.getElementById('pct-t-bar').style.width=tp+'%';
+    document.getElementById('pct-c-bar').style.width=cp+'%';
+    document.getElementById('pct-r-bar').style.width=rp+'%';
+  },200);
+
+  // Charts
+  const mt=d.monthly_temp||[];
+  const mr=d.monthly_rain||[];
+  const lbs=d.monthly_labels||MONTHS;
+
+  if(yrCT) yrCT.destroy();
+  yrCT=new Chart(document.getElementById('yrChartTemp'),{
+    type:'line',
+    data:{labels:lbs,datasets:[{
+      label:'Monthly Avg Temp °C',data:mt,
+      borderColor:'#f72585',backgroundColor:'rgba(247,37,133,0.12)',
+      fill:true,tension:0.4,pointRadius:5,pointBackgroundColor:'#f72585',
+      pointBorderColor:'#fff',pointBorderWidth:1.5
+    }]},
+    options:{...chartOpts('#f72585'),plugins:{...chartOpts('#f72585').plugins,
+      tooltip:{...chartOpts('#f72585').plugins.tooltip,
+        callbacks:{label:ctx=>`${ctx.parsed.y??'N/A'}°C`}}}}
+  });
+
+  if(yrCR) yrCR.destroy();
+  yrCR=new Chart(document.getElementById('yrChartRain'),{
+    type:'bar',
+    data:{labels:lbs,datasets:[{
+      label:'Rainfall mm',data:mr,
+      backgroundColor:'rgba(67,97,238,0.65)',borderColor:'#4cc9f0',borderWidth:1,borderRadius:5
+    }]},
+    options:chartOpts('#4361ee')
+  });
+
+  // Table
+  const tSt=t==null?'N/A':t<10?'Very Cold':t<20?'Cool':t<30?'Good':t<38?'Hot':'Extreme Heat';
+  const cSt=c==null?'N/A':c<350?'Good':c<410?'Moderate':c<450?'Elevated':'Dangerous';
+  const rSt=r==null?'N/A':r<200?'Very Dry':r<600?'Low':r<1200?'Normal':r<2500?'High':'Very High';
+  document.getElementById('yr-tbody').innerHTML=`
+    <tr><td><i class="fa fa-temperature-half" style="color:#f72585"></i> Average Temperature</td><td><strong>${t??'N/A'}°C</strong></td><td>15–25°C</td><td>${badge(tSt)}</td><td>${t!=null?`${(t-20).toFixed(1)}°C from ideal (20°C)`:'No data'}</td></tr>
+    <tr><td><i class="fa fa-temperature-arrow-up" style="color:#f77f00"></i> Max Monthly Temp</td><td><strong>${d.temp_max??'N/A'}°C</strong></td><td>&lt;40°C</td><td>${badge(d.temp_max!=null&&d.temp_max>40?'Extreme Heat':'Good')}</td><td>Hottest monthly avg</td></tr>
+    <tr><td><i class="fa fa-temperature-arrow-down" style="color:#4cc9f0"></i> Min Monthly Temp</td><td><strong>${d.temp_min??'N/A'}°C</strong></td><td>&gt;5°C</td><td>${badge(d.temp_min!=null&&d.temp_min<5?'Very Cold':'Good')}</td><td>Coldest monthly avg</td></tr>
+    <tr><td><i class="fa fa-smog" style="color:#f77f00"></i> CO₂ Level (Annual)</td><td><strong>${c??'N/A'} ppm</strong></td><td>&lt;350 ppm</td><td>${badge(cSt)}</td><td>${c!=null?`${(c-350).toFixed(1)} ppm above safe threshold`:'—'}</td></tr>
+    <tr><td><i class="fa fa-cloud-rain" style="color:#4361ee"></i> Annual Rainfall</td><td><strong>${r??'N/A'} mm</strong></td><td>600–1200mm/yr</td><td>${badge(rSt)}</td><td>${r!=null?`${(r-900).toFixed(0)}mm vs 900mm avg`:'—'}</td></tr>
+    <tr><td><i class="fa fa-smog" style="color:#f77f00"></i> CO₂ Risk Level</td><td><strong>${c??'N/A'} ppm</strong></td><td>&lt;350 ppm (safe)</td><td>${badge(co2st)}</td><td>${c!=null?'Global record value for '+d.year:'—'}</td></tr>
+  `;
+}
+
+// ==================== PREDICT ====================
+async function loadPredict(){
+  const city=document.getElementById('pr-city').value.trim()||'Lucknow';
+  const country=document.getElementById('pr-country').value.trim()||'India';
+  const year=document.getElementById('pr-year').value;
+  loading(true,'RUNNING REGRESSION MODEL...');
+  try{
+    const res=await fetch(`/api/predict?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&year=${year}`);
+    const d=await res.json();
+    if(d.error){showErr(d.error);return;}
+    renderPredict(d);
+  }catch(e){showErr('Prediction failed. Ensure Flask is running.');}
+  finally{loading(false);}
+}
+
+function renderPredict(d){
+  document.getElementById('pr-results').style.display='block';
+  document.getElementById('pr-loc-name').textContent=`${d.location}, ${d.country}`;
+  document.getElementById('pr-loc-sub').textContent=`CLIMATE PREDICTION — ${d.target_year} · Based on 2015–2024 data`;
+  document.getElementById('pr-th-year').textContent=`${d.target_year} (Predicted)`;
+
+  const t=d.temp, c=d.co2, r=d.rain, pm=d.pm25;
+  const tt=d.temp_trend, ct=d.co2_trend, rt=d.rain_trend;
+
+  document.getElementById('pr-temp').innerHTML=(t??'N/A')+'<span class="su">°C</span>';
+  document.getElementById('pr-co2').innerHTML=(c??'N/A')+'<span class="su">ppm</span>';
+  document.getElementById('pr-rain').innerHTML=(r??'N/A')+'<span class="su">mm</span>';
+  document.getElementById('pr-pm').innerHTML=(pm??'N/A')+'<span class="su">μg/m³</span>';
+
+  document.getElementById('pr-temp-trend').innerHTML=`<span class="${tt>=0?'trend-up':'trend-dn'}">${tt>=0?'↑':'↓'}${Math.abs(tt).toFixed(3)}°C/yr</span>`;
+  document.getElementById('pr-co2-trend').innerHTML=`<span class="trend-up">↑${Math.abs(ct).toFixed(3)} ppm/yr</span>`;
+  document.getElementById('pr-rain-trend').innerHTML=`<span class="${rt>=0?'trend-dn':'trend-up'}">${rt>=0?'↑':'↓'}${Math.abs(rt).toFixed(1)}mm/yr</span>`;
+
+  if(t!=null) setProgress('pr-pb-t',Math.abs(t-20),50);
+  if(c!=null) setProgress('pr-pb-c',c,600);
+  if(r!=null) setProgress('pr-pb-r',r,3000);
+  if(pm!=null) setProgress('pr-pb-a',pm,80);
+
+  // Temperature trend chart
+  const tyrs=d.temp_history_years||[];
+  const tvals=d.temp_history_vals||[];
+  const fullYrs=[...tyrs, d.target_year];
+  const fullVals=[...tvals, t];
+
+  if(prCT) prCT.destroy();
+  prCT=new Chart(document.getElementById('prChartTemp'),{
+    type:'line',
+    data:{
+      labels:fullYrs,
+      datasets:[
+        {label:'Historical Temp',data:[...tvals,null],borderColor:'#f72585',backgroundColor:'rgba(247,37,133,0.1)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#f72585'},
+        {label:'Predicted',data:[...Array(tvals.length-1).fill(null),tvals[tvals.length-1],t],borderColor:'#f77f00',backgroundColor:'rgba(247,127,0,0.15)',borderDash:[6,3],fill:false,tension:0.4,pointRadius:[...Array(tvals.length-1).fill(0),0,8],pointBackgroundColor:'#f77f00',pointBorderColor:'#fff',pointBorderWidth:2}
+      ]
+    },
+    options:chartOptsLegend('#f77f00')
+  });
+
+  // CO2 trend chart
+  const cyrs=d.co2_history_years||[];
+  const cvals=d.co2_history_vals||[];
+  const fullCyrs=[...cyrs,d.target_year];
+  const fullCvals=[...cvals,c];
+
+  if(prCC) prCC.destroy();
+  prCC=new Chart(document.getElementById('prChartCo2'),{
+    type:'line',
+    data:{
+      labels:fullCyrs,
+      datasets:[
+        {label:'CO₂ Historical (ppm)',data:[...cvals,null],borderColor:'#f72585',backgroundColor:'rgba(247,37,133,0.08)',fill:true,tension:0.4,pointRadius:3,pointBackgroundColor:'#f72585'},
+        {label:'CO₂ Predicted',data:[...Array(cvals.length-1).fill(null),cvals[cvals.length-1],c],borderColor:'#f77f00',borderDash:[6,3],fill:false,tension:0.4,pointRadius:[...Array(cvals.length-1).fill(0),0,8],pointBackgroundColor:'#f77f00',pointBorderColor:'#fff',pointBorderWidth:2}
+      ]
+    },
+    options:chartOptsLegend('#f77f00')
+  });
+
+  // Current 2024 reference
+  const cur2024_co2=421.0, cur2024_rain=null;
+
+  // Table
+  document.getElementById('pr-tbody').innerHTML=`
+    <tr><td><i class="fa fa-temperature-half" style="color:#f77f00"></i> Avg Temperature</td><td>~${(t-(tt*(d.target_year-2024))).toFixed(1)}°C</td><td><strong>${t??'N/A'}°C</strong></td><td>${t!=null&&tt!=null?`<span class="${tt>=0?'trend-up':'trend-dn'}">${tt>=0?'↑':'↓'}${Math.abs((tt*(d.target_year-2024))).toFixed(2)}°C change</span>`:'—'}</td><td>${t!=null?(t>35?'<span class="bg-bad">⚠ High Risk</span>':t>28?'<span class="bg-mod">◐ Caution</span>':'<span class="bg-good">✓ Moderate</span>'):'—'}</td></tr>
+    <tr><td><i class="fa fa-smog" style="color:#e63946"></i> CO₂ Level</td><td>421.0 ppm</td><td><strong>${c??'N/A'} ppm</strong></td><td>${c!=null?`<span class="trend-up">↑${(c-421).toFixed(1)} ppm</span>`:'—'}</td><td>${c!=null?(c>450?'<span class="bg-bad">⚠ Dangerous</span>':c>400?'<span class="bg-mod">◐ Elevated</span>':'<span class="bg-good">✓ Moderate</span>'):'—'}</td></tr>
+    <tr><td><i class="fa fa-cloud-showers-heavy" style="color:#4361ee"></i> Annual Rainfall</td><td>—</td><td><strong>${r??'N/A'} mm</strong></td><td>${r!=null&&rt!=null?`<span class="${rt>=0?'trend-dn':'trend-up'}">${rt>=0?'↑':'↓'}${Math.abs((rt*(d.target_year-2024))).toFixed(0)}mm change</span>`:'—'}</td><td>${r!=null?(r<300?'<span class="bg-bad">⚠ Drought Risk</span>':r>2000?'<span class="bg-mod">◐ Flood Risk</span>':'<span class="bg-good">✓ Normal</span>'):'—'}</td></tr>
+    <tr><td><i class="fa fa-lungs" style="color:#7209b7"></i> PM2.5</td><td>~10.5 μg/m³</td><td><strong>${pm??'N/A'} μg/m³</strong></td><td><span class="trend-up">↑${pm!=null?(pm-10.5).toFixed(1):'—'} μg/m³</span></td><td>${pm!=null?(pm>35?'<span class="bg-bad">⚠ Unhealthy</span>':pm>12?'<span class="bg-mod">◐ Moderate</span>':'<span class="bg-good">✓ Good</span>'):'—'}</td></tr>
+  `;
+}
+
+// ==================== COMPARE ====================
+async function loadCompare(){
+  const mode=document.querySelector('input[name="cmpMode"]:checked').value;
+  let url='';
+  loading(true,'COMPARING DATA...');
+  try{
+    if(mode==='loc'){
+      const c1=document.getElementById('cl-city1').value.trim();
+      const co1=document.getElementById('cl-co1').value.trim();
+      const c2=document.getElementById('cl-city2').value.trim();
+      const co2=document.getElementById('cl-co2').value.trim();
+      const yr=document.getElementById('cl-yr').value;
+      url=`/api/compare?loc1=${encodeURIComponent(c1)}&country1=${encodeURIComponent(co1)}&loc2=${encodeURIComponent(c2)}&country2=${encodeURIComponent(co2)}&year1=${yr}&year2=${yr}`;
+    } else {
+      const c=document.getElementById('ct-city').value.trim();
+      const co=document.getElementById('ct-co').value.trim();
+      const y1=document.getElementById('ct-yr1').value;
+      const y2=document.getElementById('ct-yr2').value;
+      url=`/api/compare?loc1=${encodeURIComponent(c)}&country1=${encodeURIComponent(co)}&year1=${y1}&year2=${y2}`;
+    }
+    const res=await fetch(url);
+    const data=await res.json();
+    if(data.error){showErr(data.error);return;}
+    renderCompare(data);
+  }catch(e){showErr('Comparison failed.');}
+  finally{loading(false);}
+}
+
+function renderCompare(data){
+  const d1=data.data1, d2=data.data2;
+  document.getElementById('cmp-results').style.display='block';
+  const n1=`${d1.location} (${d1.period})`;
+  const n2=`${d2.location} (${d2.period})`;
+
+  document.getElementById('cmp-n1').textContent=n1;
+  document.getElementById('cmp-n2').textContent=n2;
+  document.getElementById('cmp-th1').textContent=n1;
+  document.getElementById('cmp-th2').textContent=n2;
+
+  document.getElementById('c1-t').textContent=(d1.yearly_avg_temp??'N/A')+'°';
+  document.getElementById('c1-c').textContent=(d1.co2??'N/A')+'';
+  document.getElementById('c1-r').textContent=(d1.yearly_rain??'N/A')+'';
+  document.getElementById('c1-a').textContent=(d1.co2+'ppm'||'N/A');
+  document.getElementById('c2-t').textContent=(d2.yearly_avg_temp??'N/A')+'°';
+  document.getElementById('c2-c').textContent=(d2.co2??'N/A')+'';
+  document.getElementById('c2-r').textContent=(d2.yearly_rain??'N/A')+'';
+  document.getElementById('c2-a').textContent=(d2.co2+'ppm'||'N/A');
+
+  // Bar chart
+  if(cmpC) cmpC.destroy();
+  cmpC=new Chart(document.getElementById('cmpChart'),{
+    type:'bar',
+    data:{
+      labels:['Avg Temp (°C)','CO₂ (/10 ppm)','Rainfall (mm/10)','PM2.5 (μg/m³)'],
+      datasets:[
+        {label:n1,data:[d1.yearly_avg_temp,d1.co2/10,(d1.yearly_rain||0)/10,d1.co2/10||0],backgroundColor:'rgba(0,245,212,0.65)',borderColor:'#00f5d4',borderWidth:2,borderRadius:7},
+        {label:n2,data:[d2.yearly_avg_temp,d2.co2/10,(d2.yearly_rain||0)/10,d2.co2/10||0],backgroundColor:'rgba(247,37,133,0.65)',borderColor:'#f72585',borderWidth:2,borderRadius:7}
+      ]
+    },
+    options:chartOptsLegend('#00f5d4')
+  });
+
+  // Monthly temp chart
+  const mt1=d1.monthly_temp||[], mt2=d2.monthly_temp||[];
+  if(cmpMC) cmpMC.destroy();
+  cmpMC=new Chart(document.getElementById('cmpMonthChart'),{
+    type:'line',
+    data:{
+      labels:MONTHS,
+      datasets:[
+        {label:n1,data:mt1,borderColor:'#00f5d4',backgroundColor:'rgba(0,245,212,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#00f5d4'},
+        {label:n2,data:mt2,borderColor:'#f72585',backgroundColor:'rgba(247,37,133,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#f72585'}
+      ]
+    },
+    options:chartOptsLegend('#00f5d4')
+  });
+
+  // Winner table
+  const v1t=d1.yearly_avg_temp, v2t=d2.yearly_avg_temp;
+  const v1c=d1.co2, v2c=d2.co2;
+  const v1r=d1.yearly_rain, v2r=d2.yearly_rain;
+  const v1p=d1.co2, v2p=d2.co2;
+
+  document.getElementById('cmp-tbody').innerHTML=`
+    <tr><td><i class="fa fa-temperature-half" style="color:#f72585"></i> Avg Temperature</td>
+      <td>${v1t??'N/A'}°C</td><td>${v2t??'N/A'}°C</td>
+      <td>${winner(Math.abs((v1t||0)-20),Math.abs((v2t||0)-20),true)} <small style="opacity:.35">(closer to 20°C)</small></td>
+      <td>${diff(v1t,v2t,'°C')}</td></tr>
+    <tr><td><i class="fa fa-smog" style="color:#f77f00"></i> CO₂ Level</td>
+      <td>${v1c??'N/A'} ppm</td><td>${v2c??'N/A'} ppm</td>
+      <td>${winner(v1c,v2c,true)} <small style="opacity:.35">(lower=better)</small></td>
+      <td>${diff(v1c,v2c,' ppm')}</td></tr>
+    <tr><td><i class="fa fa-cloud-rain" style="color:#4361ee"></i> Annual Rainfall</td>
+      <td>${v1r??'N/A'} mm</td><td>${v2r??'N/A'} mm</td>
+      <td>${winner(Math.abs((v1r||0)-900),Math.abs((v2r||0)-900),true)} <small style="opacity:.35">(closer to 900mm)</small></td>
+      <td>${diff(v1r,v2r,' mm')}</td></tr>
+    <tr><td><i class="fa fa-wind" style="color:#00f5d4"></i> Air Quality (PM2.5)</td>
+      <td>${v1p??'N/A'} μg/m³ (${(d1.co2+'ppm'||'N/A')})</td>
+      <td>${v2p??'N/A'} μg/m³ (${(d2.co2+'ppm'||'N/A')})</td>
+      <td>${winner(v1p,v2p,true)} <small style="opacity:.35">(lower CO2=better)</small></td>
+      <td>${diff(v1p,v2p,' ppm')}</td></tr>
+  `;
+}
+
+// Auto-load on page start
+window.onload=()=>loadYearly();
+</script>
+</body>
+</html>
